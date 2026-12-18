@@ -2,6 +2,8 @@
 
 A lightweight incident tracker built for DevOps teams to log, triage, discuss, and monitor service incidents.
 
+**Live Demo:** https://incidentdesk-1yd6.onrender.com/
+
 ## Features and Functionality
 
 - **Authentication**: User registration and login using JWT (`HS256`) and `bcryptjs` password hashing, rate-limited auth endpoints, and protected frontend routes.
