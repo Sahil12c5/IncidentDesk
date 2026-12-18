@@ -57,6 +57,37 @@ describe('Incidents API (/api/incidents)', () => {
     expect(created.body.data.severity).toBe('Critical');
   });
 
+  test('POST /api/incidents rejects missing title and invalid severity', async () => {
+    const missingTitle = await request(app)
+      .post('/api/incidents')
+      .set('Authorization', `Bearer ${token}`)
+      .send({
+        description: 'A complete incident description.',
+        service: 'checkout-api',
+        severity: 'Critical',
+      });
+    expect(missingTitle.status).toBe(400);
+    expect(missingTitle.body.errors).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ field: 'title' }),
+      ])
+    );
+
+    const invalidSeverity = await request(app)
+      .post('/api/incidents')
+      .set('Authorization', `Bearer ${token}`)
+      .send({
+        ...validIncident,
+        severity: 'Catastrophic',
+      });
+    expect(invalidSeverity.status).toBe(400);
+    expect(invalidSeverity.body.errors).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ field: 'severity' }),
+      ])
+    );
+  });
+
   test('GET /api/incidents supports search, filtering, and pagination', async () => {
     await request(app)
       .post('/api/incidents')
@@ -124,5 +155,38 @@ describe('Incidents API (/api/incidents)', () => {
       .get(`/api/incidents/${missingId}`)
       .set('Authorization', `Bearer ${token}`);
     expect(notFoundRes.status).toBe(404);
+  });
+
+  test('rejects repeated search query params with 400', async () => {
+    const badSearch = await request(app)
+      .get('/api/incidents?search=one&search=two')
+      .set('Authorization', `Bearer ${token}`);
+    expect(badSearch.status).toBe(400);
+  });
+
+  test('prevents another user from updating or deleting an incident', async () => {
+    const created = await request(app)
+      .post('/api/incidents')
+      .set('Authorization', `Bearer ${token}`)
+      .send(validIncident);
+    const id = created.body.data._id;
+
+    const otherUser = await request(app).post('/api/auth/register').send({
+      name: 'Other User',
+      email: 'other@example.com',
+      password: 'password123',
+    });
+    const otherToken = otherUser.body.token;
+
+    const forbiddenUpdate = await request(app)
+      .patch(`/api/incidents/${id}`)
+      .set('Authorization', `Bearer ${otherToken}`)
+      .send({ status: 'Resolved' });
+    expect(forbiddenUpdate.status).toBe(403);
+
+    const forbiddenDelete = await request(app)
+      .delete(`/api/incidents/${id}`)
+      .set('Authorization', `Bearer ${otherToken}`);
+    expect(forbiddenDelete.status).toBe(403);
   });
 });

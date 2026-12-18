@@ -39,7 +39,7 @@ export default function RegisterPage() {
         email: form.email.trim(),
         password: form.password,
       });
-      navigate('/');
+      navigate('/dashboard');
     } catch (err) {
       setServerError(err.response?.data?.message || 'Registration failed');
     } finally {

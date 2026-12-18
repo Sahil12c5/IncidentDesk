@@ -1,16 +1,17 @@
-const jwt = require('jsonwebtoken');
 const User = require('../models/User');
+const { verifyToken } = require('../config/jwt');
 const { ApiError } = require('./errorHandler');
 
 const protect = async (req, res, next) => {
   try {
-    const authHeader = req.headers.authorization;
-    if (!authHeader || !authHeader.startsWith('Bearer ')) {
+    const rawHeader = req.headers.authorization;
+    const match = typeof rawHeader === 'string' ? rawHeader.trim().match(/^Bearer\s+(\S+)$/i) : null;
+    if (!match) {
       return next(new ApiError(401, 'Authentication required'));
     }
 
-    const token = authHeader.split(' ')[1];
-    const decoded = jwt.verify(token, process.env.JWT_SECRET);
+    const token = match[1];
+    const decoded = verifyToken(token);
 
     const user = await User.findById(decoded.id);
     if (!user) {

@@ -1,11 +1,6 @@
-const jwt = require('jsonwebtoken');
 const User = require('../models/User');
+const { signToken } = require('../config/jwt');
 const { ApiError } = require('../middleware/errorHandler');
-
-const signToken = (userId) =>
-  jwt.sign({ id: userId }, process.env.JWT_SECRET, {
-    expiresIn: process.env.JWT_EXPIRES_IN || '7d',
-  });
 
 const formatUser = (user) => ({
   id: user._id,

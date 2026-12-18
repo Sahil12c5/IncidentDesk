@@ -1,3 +1,4 @@
+const mongoose = require('mongoose');
 const Incident = require('../models/Incident');
 const { SEVERITIES, STATUSES } = require('../models/Incident');
 const Comment = require('../models/Comment');
@@ -29,7 +30,7 @@ const listIncidents = async (req, res, next) => {
     const filter = {};
     if (status) filter.status = status;
     if (severity) filter.severity = severity;
-    if (search && search.trim()) {
+    if (typeof search === 'string' && search.trim()) {
       const regex = new RegExp(escapeRegex(search.trim()), 'i');
       filter.$or = [
         { title: regex },
@@ -110,18 +111,21 @@ const updateIncident = async (req, res, next) => {
       return next(new ApiError(400, 'No valid fields provided for update'));
     }
 
-    const incident = await Incident.findByIdAndUpdate(req.params.id, updates, {
-      new: true,
-      runValidators: true,
-    }).populate('createdBy', 'name email');
-
-    if (!incident) {
+    const existing = await Incident.findById(req.params.id);
+    if (!existing) {
       return next(new ApiError(404, 'Incident not found'));
     }
+    if (!existing.createdBy.equals(req.user._id)) {
+      return next(new ApiError(403, 'You are not authorized to update this incident'));
+    }
+
+    Object.assign(existing, updates);
+    await existing.save();
+    await existing.populate('createdBy', 'name email');
 
     res.status(200).json({
       success: true,
-      data: incident,
+      data: existing,
     });
   } catch (err) {
     next(err);
@@ -129,13 +133,20 @@ const updateIncident = async (req, res, next) => {
 };
 
 const deleteIncident = async (req, res, next) => {
+  const session = await mongoose.startSession();
   try {
-    const incident = await Incident.findByIdAndDelete(req.params.id);
-    if (!incident) {
-      return next(new ApiError(404, 'Incident not found'));
-    }
+    await session.withTransaction(async () => {
+      const incident = await Incident.findById(req.params.id).session(session);
+      if (!incident) {
+        throw new ApiError(404, 'Incident not found');
+      }
+      if (!incident.createdBy.equals(req.user._id)) {
+        throw new ApiError(403, 'You are not authorized to delete this incident');
+      }
 
-    await Comment.deleteMany({ incident: incident._id });
+      await Comment.deleteMany({ incident: incident._id }).session(session);
+      await Incident.deleteOne({ _id: incident._id }).session(session);
+    });
 
     res.status(200).json({
       success: true,
@@ -143,6 +154,8 @@ const deleteIncident = async (req, res, next) => {
     });
   } catch (err) {
     next(err);
+  } finally {
+    await session.endSession();
   }
 };
 

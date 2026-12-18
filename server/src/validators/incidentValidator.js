@@ -85,6 +85,12 @@ const listIncidentRules = [
     .optional({ values: 'falsy' })
     .isIn(SEVERITIES)
     .withMessage(`Severity must be one of: ${SEVERITIES.join(', ')}`),
+  query('search')
+    .optional()
+    .isString()
+    .withMessage('Search must be a string')
+    .isLength({ max: 100 })
+    .withMessage('Search cannot exceed 100 characters'),
 ];
 
 module.exports = {

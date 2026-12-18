@@ -17,8 +17,8 @@ const registerRules = [
   body('password')
     .notEmpty()
     .withMessage('Password is required')
-    .isLength({ min: 6 })
-    .withMessage('Password must be at least 6 characters'),
+    .isLength({ min: 6, max: 72 })
+    .withMessage('Password must be between 6 and 72 characters'),
 ];
 
 const loginRules = [
@@ -29,7 +29,11 @@ const loginRules = [
     .isEmail()
     .withMessage('Please provide a valid email')
     .normalizeEmail(),
-  body('password').notEmpty().withMessage('Password is required'),
+  body('password')
+    .notEmpty()
+    .withMessage('Password is required')
+    .isLength({ max: 72 })
+    .withMessage('Password cannot exceed 72 characters'),
 ];
 
 module.exports = { registerRules, loginRules };

@@ -32,7 +32,7 @@ export default function LoginPage() {
     setSubmitting(true);
     try {
       await login({ email: form.email.trim(), password: form.password });
-      navigate('/');
+      navigate('/dashboard');
     } catch (err) {
       setServerError(err.response?.data?.message || 'Unable to sign in');
     } finally {

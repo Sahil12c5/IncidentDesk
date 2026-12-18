@@ -1,5 +1,6 @@
 import { Link, useNavigate } from 'react-router-dom';
 import useAuth from '../hooks/useAuth';
+import Logo from './Logo';
 
 export default function Layout({ children }) {
   const { user, logout } = useAuth();
@@ -15,12 +16,13 @@ export default function Layout({ children }) {
       <header className="navbar">
         <div className="container navbar-inner">
           <Link to="/" className="brand">
-            IncidentDesk
+            <Logo />
           </Link>
           <nav className="nav-links">
             {user ? (
               <>
-                <Link to="/">Dashboard</Link>
+                <Link to="/">Home</Link>
+                <Link to="/dashboard">Dashboard</Link>
                 <Link to="/incidents">Incidents</Link>
                 <span className="muted">Hi, {user.name}</span>
                 <button type="button" className="btn btn-secondary" onClick={handleLogout}>
